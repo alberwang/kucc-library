@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KUCC 图书管理</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">KUCC Library</p>
+        <h1>教会图书管理</h1>
+      </div>
+      <div class="header-actions">
+        <button class="secondary" id="exportCsvBtn" type="button">导出 CSV</button>
+        <button class="secondary" id="exportHistoryBtn" type="button">导出借阅记录</button>
+        <button class="primary" id="addBookBtn" type="button">新增图书</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="summary-grid" aria-label="馆藏概览">
+        <div class="metric">
+          <span>图书记录</span>
+          <strong id="totalBooks">0</strong>
+        </div>
+        <div class="metric">
+          <span>馆藏册数</span>
+          <strong id="totalCopies">0</strong>
+        </div>
+        <div class="metric">
+          <span>已借出</span>
+          <strong id="borrowedBooks">0</strong>
+        </div>
+        <div class="metric">
+          <span>逾期</span>
+          <strong id="overdueBooks">0</strong>
+        </div>
+      </section>
+
+      <section class="toolbar" aria-label="筛选工具">
+        <label class="search-field">
+          <span>搜索</span>
+          <input id="searchInput" type="search" placeholder="书名、作者、出版社、编号" />
+        </label>
+        <label>
+          <span>位置</span>
+          <select id="locationFilter">
+            <option value="">全部位置</option>
+          </select>
+        </label>
+        <label>
+          <span>状态</span>
+          <select id="statusFilter">
+            <option value="">全部状态</option>
+            <option value="available">可借</option>
+            <option value="borrowed">已借出</option>
+            <option value="unavailable">不可外借</option>
+          </select>
+        </label>
+        <label>
+          <span>排序</span>
+          <select id="sortSelect">
+            <option value="id">编号</option>
+            <option value="title">书名</option>
+            <option value="location">位置</option>
+            <option value="publisher">出版社</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="table-shell" aria-label="图书列表">
+        <table>
+          <thead>
+            <tr>
+              <th>编号</th>
+              <th>书名</th>
+              <th>作者</th>
+              <th>出版社</th>
+              <th>册数</th>
+              <th>位置</th>
+              <th>状态</th>
+              <th>借阅人</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="booksTable"></tbody>
+        </table>
+        <p class="empty-state" id="emptyState" hidden>没有找到符合条件的图书。</p>
+      </section>
+    </main>
+
+    <dialog id="bookDialog">
+      <form method="dialog" id="bookForm">
+        <div class="dialog-head">
+          <h2 id="dialogTitle">新增图书</h2>
+          <button class="icon-button" data-close-dialog="bookDialog" aria-label="关闭" type="button">×</button>
+        </div>
+        <input id="bookId" type="hidden" />
+        <div class="form-grid">
+          <label>
+            <span>书名</span>
+            <input id="titleInput" required />
+          </label>
+          <label>
+            <span>卷 / 副标题</span>
+            <input id="volumeInput" />
+          </label>
+          <label>
+            <span>作者</span>
+            <input id="authorInput" />
+          </label>
+          <label>
+            <span>出版社</span>
+            <input id="publisherInput" />
+          </label>
+          <label>
+            <span>保有数</span>
+            <input id="copiesInput" min="1" step="1" type="number" value="1" required />
+          </label>
+          <label>
+            <span>位置</span>
+            <input id="locationInput" placeholder="例如 A1" />
+          </label>
+          <label>
+            <span>状态</span>
+            <select id="statusInput">
+              <option value="available">可借</option>
+              <option value="borrowed">已借出</option>
+              <option value="unavailable">不可外借</option>
+            </select>
+          </label>
+          <label class="wide">
+            <span>备注</span>
+            <textarea id="notesInput" rows="3"></textarea>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="secondary" data-close-dialog="bookDialog" type="button">取消</button>
+          <button class="primary" id="saveBookBtn" type="button">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="borrowDialog">
+      <form method="dialog" id="borrowForm">
+        <div class="dialog-head">
+          <h2>借阅登记</h2>
+          <button class="icon-button" data-close-dialog="borrowDialog" aria-label="关闭" type="button">×</button>
+        </div>
+        <input id="borrowBookId" type="hidden" />
+        <p class="dialog-book" id="borrowBookTitle"></p>
+        <div class="form-grid single">
+          <label>
+            <span>借阅人</span>
+            <input id="borrowerInput" required />
+          </label>
+          <label>
+            <span>联系方式</span>
+            <input id="borrowerContactInput" placeholder="电话 / 微信" />
+          </label>
+          <label>
+            <span>团契 / 小组</span>
+            <input id="borrowerGroupInput" />
+          </label>
+          <label>
+            <span>借出日期</span>
+            <input id="borrowedAtInput" type="date" required />
+          </label>
+          <label>
+            <span>应还日期</span>
+            <input id="dueAtInput" type="date" required />
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="secondary" data-close-dialog="borrowDialog" type="button">取消</button>
+          <button class="primary" id="confirmBorrowBtn" type="button">登记借出</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./books-data.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
